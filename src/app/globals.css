@@ -1,26 +1,94 @@
 @import "tailwindcss";
+@import "@heroui/styles";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --bg-page: #F5F7F5;
+  --bg-card: #FFFFFF;
+  --brand-primary: #1B4332;
+  --brand-primary-hover: #122E22;
+  --accent-cta: #D97706;
+  --accent-cta-hover: #B45309;
+  --text-main: #132219;
+  --text-muted: #52665A;
+  --border-subtle: #DCE3DE;
+
+  /* Map HeroUI v3 semantic tokens to the ImpactLink palette */
+  --background: var(--bg-page);
+  --foreground: var(--text-main);
+  --surface: var(--bg-card);
+  --surface-foreground: var(--text-main);
+  --surface-secondary: #EEF3EF;
+  --surface-tertiary: #E4ECE6;
+  --overlay: var(--bg-card);
+  --overlay-foreground: var(--text-main);
+  --muted: var(--text-muted);
+  --border: var(--border-subtle);
+  --accent: var(--brand-primary);
+  --accent-foreground: #FFFFFF;
+  --default: #E9EFEA;
+  --default-foreground: var(--text-main);
+  --field-background: #FFFFFF;
+  --field-foreground: var(--text-main);
+  --field-placeholder: var(--text-muted);
+  --field-border: var(--border-subtle);
+  --focus: var(--brand-primary);
+  --radius: 0.75rem;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #0D1611;
+  --bg-card: #15221B;
+  --brand-primary: #2D6A4F;
+  --brand-primary-hover: #40916C;
+  --accent-cta: #F59E0B;
+  --accent-cta-hover: #D97706;
+  --text-main: #ECF3EE;
+  --text-muted: #9CB3A4;
+  --border-subtle: #25382D;
+
+  /* Dark mode HeroUI v3 token mapping */
+  --background: var(--bg-page);
+  --foreground: var(--text-main);
+  --surface: var(--bg-card);
+  --surface-foreground: var(--text-main);
+  --surface-secondary: #1A2B22;
+  --surface-tertiary: #203429;
+  --overlay: #18271F;
+  --overlay-foreground: var(--text-main);
+  --muted: var(--text-muted);
+  --border: var(--border-subtle);
+  --accent: var(--brand-primary);
+  --accent-foreground: #FFFFFF;
+  --default: #1F3228;
+  --default-foreground: var(--text-main);
+  --field-background: #101C15;
+  --field-foreground: var(--text-main);
+  --field-placeholder: var(--text-muted);
+  --field-border: var(--border-subtle);
+  --focus: #52B788;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-page);
+  color: var(--text-main);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Consistent focus visibility for keyboard navigation */
+:focus-visible {
+  outline: 2px solid var(--accent-cta);
+  outline-offset: 2px;
 }
