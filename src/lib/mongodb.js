@@ -2,21 +2,42 @@ import { MongoClient } from "mongodb";
 
 const globalForMongo = globalThis;
 
-function getMongoClient() {
+function getMongoClientPromise() {
+  if (globalForMongo.__mongoClientPromise) {
+    return globalForMongo.__mongoClientPromise;
+  }
+
   const uri = process.env.MONGODB_URI;
+
   if (!uri) {
-    throw new Error("MONGODB_URI environment variable is not configured.");
+    throw new Error("MONGODB_URI is not configured.");
   }
 
-  if (!globalForMongo.__mongoClient) {
-    globalForMongo.__mongoClient = new MongoClient(uri);
-  }
+  const client =
+    globalForMongo.__mongoClient ||
+    new MongoClient(uri, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 10000,
+    });
 
-  return globalForMongo.__mongoClient;
+  globalForMongo.__mongoClient = client;
+
+  const promise = client.connect().catch((error) => {
+    globalForMongo.__mongoClientPromise = null;
+    globalForMongo.__mongoClient = null;
+    throw error;
+  });
+
+  globalForMongo.__mongoClientPromise = promise;
+
+  return promise;
 }
 
-export function getMongoDb() {
-  const client = getMongoClient();
+export async function getMongoDb() {
+  const client = await getMongoClientPromise();
+
   const dbName = process.env.DB_NAME || "social-development";
+
   return client.db(dbName);
 }
+

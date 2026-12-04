@@ -32,8 +32,10 @@ export function getEnabledSocialProviders() {
   };
 }
 
+const db = await getMongoDb();
+
 export const auth = betterAuth({
-  database: mongodbAdapter(getMongoDb()),
+  database: mongodbAdapter(db),
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
   
