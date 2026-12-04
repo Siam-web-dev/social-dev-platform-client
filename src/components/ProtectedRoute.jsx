@@ -3,7 +3,7 @@
 import { Spinner } from "@heroui/react";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect } from "react";
-import { useSession } from "@/lib/auth-client";
+import { isSigningOut, useSession } from "@/lib/auth-client";
 
 function ProtectedRouteFallback() {
   return (
@@ -22,7 +22,7 @@ function ProtectedRouteGuard({ children }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!isPending && !session?.user) {
+    if (!isPending && !session?.user && !isSigningOut()) {
       const target = pathname ? `/login?callbackUrl=${encodeURIComponent(pathname)}` : "/login";
       router.replace(target);
     }

@@ -11,7 +11,7 @@ import {
   LuLogOut,
 } from "react-icons/lu";
 import { clearAuthTokenCache } from "@/lib/api";
-import { signOut } from "@/lib/auth-client";
+import { setSigningOut, signOut } from "@/lib/auth-client";
 
 function getInitials(name, email) {
   const source = (name || email || "U").trim();
@@ -41,6 +41,7 @@ export function ProfileDropdown({ user }) {
     }
     if (key === "logout") {
       try {
+        setSigningOut(true);
         clearAuthTokenCache();
         await signOut();
         toast.success("Logged out successfully.");
@@ -48,6 +49,8 @@ export function ProfileDropdown({ user }) {
         router.refresh();
       } catch {
         toast.error("Failed to sign out. Please try again.");
+      } finally {
+        setTimeout(() => setSigningOut(false), 1000);
       }
     }
   }

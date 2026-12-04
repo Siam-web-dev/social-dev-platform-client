@@ -4,10 +4,59 @@ import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins";
 import { getMongoDb } from "./mongodb";
 
-// const baseURL = process.env.BETTER_AUTH_URL || "http://localhost:3000";
-const baseURL = (
-  process.env.BETTER_AUTH_URL || "http://localhost:3000"
-).replace(/\/+$/, "");
+function normalizeOrigin(url) {
+  return url ? url.trim().replace(/\/+$/, "") : "";
+}
+
+function resolveBaseUrl() {
+  const explicit = normalizeOrigin(
+    process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL
+  );
+  if (explicit) {
+    return explicit;
+  }
+
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL)}`;
+  }
+
+  if (process.env.VERCEL_URL) {
+    return `https://${normalizeOrigin(process.env.VERCEL_URL)}`;
+  }
+
+  return "http://localhost:3000";
+}
+
+function resolveJwtClaimUrl(envValue, fallbackBaseUrl) {
+  const explicit = normalizeOrigin(envValue);
+  if (explicit) return explicit;
+
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL)}`;
+  }
+
+  return fallbackBaseUrl;
+}
+
+const baseURL = resolveBaseUrl();
+const jwtIssuer = resolveJwtClaimUrl(process.env.JWT_ISSUER, baseURL);
+const jwtAudience = resolveJwtClaimUrl(process.env.JWT_AUDIENCE, baseURL);
+
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      baseURL,
+      jwtIssuer,
+      process.env.VERCEL_URL ? `https://${normalizeOrigin(process.env.VERCEL_URL)}` : "",
+      process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${normalizeOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL)}`
+        : "",
+      "https://social-dev-platform-client.vercel.app",
+      "https://*.vercel.app",
+      "http://localhost:3000",
+    ].filter(Boolean)
+  )
+);
 
 const socialProviders = {};
 
@@ -25,24 +74,16 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
   };
 }
 
-export function getEnabledSocialProviders() {
-  return {
-    google: Boolean(socialProviders.google),
-    github: Boolean(socialProviders.github),
-  };
-}
-
 const db = await getMongoDb();
 
 export const auth = betterAuth({
   database: mongodbAdapter(db),
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
-  
-  trustedOrigins: [
-    "https://social-dev-platform-client.vercel.app",
-    "http://localhost:3000",
-  ],
+  trustedOrigins,
+  advanced: {
+    useSecureCookies: Boolean(process.env.VERCEL),
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -52,8 +93,8 @@ export const auth = betterAuth({
   plugins: [
     jwt({
       jwt: {
-        issuer: baseURL,
-        audience: baseURL,
+        issuer: jwtIssuer,
+        audience: jwtAudience,
         expirationTime: "15m",
         definePayload: ({ user }) => ({
           id: user.id,

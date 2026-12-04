@@ -14,7 +14,7 @@ import {
   LuX,
 } from "react-icons/lu";
 import { clearAuthTokenCache } from "@/lib/api";
-import { signOut, useSession } from "@/lib/auth-client";
+import { setSigningOut, signOut, useSession } from "@/lib/auth-client";
 import { BrandLogo } from "./BrandLogo";
 import { ProfileDropdown } from "./ProfileDropdown";
 import { ThemeToggle } from "./ThemeToggle";
@@ -35,6 +35,7 @@ export function Navbar() {
   async function handleMobileLogout() {
     setMobileOpen(false);
     try {
+      setSigningOut(true);
       clearAuthTokenCache();
       await signOut();
       toast.success("Logged out successfully.");
@@ -42,6 +43,8 @@ export function Navbar() {
       router.refresh();
     } catch {
       toast.error("Failed to sign out. Please try again.");
+    } finally {
+      setTimeout(() => setSigningOut(false), 1000);
     }
   }
 

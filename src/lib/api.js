@@ -1,9 +1,27 @@
 import { authClient } from "./auth-client";
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(
-  /\/+$/,
-  ""
-);
+function getServerApiBaseUrl() {
+  const configured =
+    process.env.API_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    (process.env.NODE_ENV === "production"
+      ? "https://social-dev-platform-server.vercel.app"
+      : "http://localhost:5000");
+
+  return configured.trim().replace(/\/+$/, "");
+}
+
+function buildApiUrl(path) {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+
+  // Browser requests route through our Next.js same-origin proxy to avoid CORS/preview-origin issues
+  if (typeof window !== "undefined") {
+    const proxiedPath = normalizedPath.replace(/^\/api(?=\/|$)/, "");
+    return `/api/backend${proxiedPath}`;
+  }
+
+  return `${getServerApiBaseUrl()}${normalizedPath}`;
+}
 
 export class ApiError extends Error {
   constructor(message, status = 500, errors = null) {
@@ -102,7 +120,7 @@ async function parseJsonResponse(response) {
 }
 
 async function publicRequest(path, options = {}) {
-  const url = `${API_BASE_URL}${path}`;
+  const url = buildApiUrl(path);
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -115,7 +133,7 @@ async function publicRequest(path, options = {}) {
 }
 
 async function protectedRequest(path, options = {}) {
-  const url = `${API_BASE_URL}${path}`;
+  const url = buildApiUrl(path);
   let token = await getValidJwtToken();
 
   let response = await fetch(url, {
