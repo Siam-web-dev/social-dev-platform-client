@@ -4,7 +4,10 @@ import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins";
 import { getMongoDb } from "./mongodb";
 
-const baseURL = process.env.BETTER_AUTH_URL || "http://localhost:3000";
+// const baseURL = process.env.BETTER_AUTH_URL || "http://localhost:3000";
+const baseURL = (
+  process.env.BETTER_AUTH_URL || "http://localhost:3000"
+).replace(/\/+$/, "");
 
 const socialProviders = {};
 
@@ -33,6 +36,11 @@ export const auth = betterAuth({
   database: mongodbAdapter(getMongoDb()),
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
+  
+  trustedOrigins: [
+    "https://social-dev-platform-client.vercel.app",
+    "http://localhost:3000",
+  ],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
