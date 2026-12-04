@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { FaGithub, FaGoogle } from "react-icons/fa6";
+import { FaGoogle } from "react-icons/fa6";
 import { LuEye, LuEyeOff, LuSprout } from "react-icons/lu";
 import { clearAuthTokenCache } from "@/lib/api";
 import { signIn, signUp, useSession } from "@/lib/auth-client";
@@ -39,27 +39,13 @@ export function RegisterClient() {
   const [errors, setErrors] = useState({});
   const [authError, setAuthError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [socialLoading, setSocialLoading] = useState(null);
-  const [providers, setProviders] = useState({ google: false, github: false });
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   useEffect(() => {
     if (!isPending && session?.user) {
       router.replace(callbackUrl);
     }
   }, [isPending, session, router, callbackUrl]);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/auth/providers")
-      .then((res) => (res.ok ? res.json() : { google: false, github: false }))
-      .then((data) => {
-        if (active) setProviders(data);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
 
   function validate() {
     const nextErrors = {};
@@ -140,24 +126,24 @@ export function RegisterClient() {
     }
   }
 
-  async function handleSocialSignup(provider) {
+  async function handleGoogleSignup() {
     setAuthError("");
-    setSocialLoading(provider);
+    setIsGoogleLoading(true);
     try {
       clearAuthTokenCache();
       const { error } = await signIn.social({
-        provider,
+        provider: "google",
         callbackURL: callbackUrl,
       });
       if (error) {
-        const message = error.message || `Could not sign up with ${provider}.`;
+        const message = error.message || "Could not sign up with Google.";
         setAuthError(message);
         toast.error(message);
-        setSocialLoading(null);
+        setIsGoogleLoading(false);
       }
     } catch {
-      toast.error(`Unable to start ${provider} sign up.`);
-      setSocialLoading(null);
+      toast.error("Unable to start Google sign up.");
+      setIsGoogleLoading(false);
     }
   }
 
@@ -168,8 +154,6 @@ export function RegisterClient() {
       </div>
     );
   }
-
-  const hasSocial = providers.google || providers.github;
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-14rem)] max-w-md items-center px-4 py-12 sm:px-6">
@@ -325,7 +309,7 @@ export function RegisterClient() {
             type="submit"
             fullWidth
             size="lg"
-            isDisabled={isSubmitting || Boolean(socialLoading)}
+            isDisabled={isSubmitting || isGoogleLoading}
             className="mt-2 h-11 rounded-lg bg-[var(--brand-primary)] font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
           >
             {isSubmitting ? <Spinner color="current" size="sm" /> : null}
@@ -333,50 +317,29 @@ export function RegisterClient() {
           </Button>
         </form>
 
-        {hasSocial ? (
-          <div className="mt-5 space-y-3">
-            <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-[var(--border-subtle)]" />
-              <span className="mx-3 shrink-0 text-xs font-medium text-[var(--text-muted)] uppercase">
-                Or continue with
-              </span>
-              <div className="flex-grow border-t border-[var(--border-subtle)]" />
-            </div>
-
-            {providers.google ? (
-              <Button
-                fullWidth
-                isDisabled={isSubmitting || Boolean(socialLoading)}
-                onPress={() => handleSocialSignup("google")}
-                className="h-10 gap-2 rounded-lg bg-[var(--accent-cta)] font-semibold text-white hover:bg-[var(--accent-cta-hover)]"
-              >
-                {socialLoading === "google" ? (
-                  <Spinner color="current" size="sm" />
-                ) : (
-                  <FaGoogle className="h-4 w-4" aria-hidden="true" />
-                )}
-                Continue with Google
-              </Button>
-            ) : null}
-
-            {providers.github ? (
-              <Button
-                fullWidth
-                variant="secondary"
-                isDisabled={isSubmitting || Boolean(socialLoading)}
-                onPress={() => handleSocialSignup("github")}
-                className="h-10 gap-2 rounded-lg border border-[var(--border-subtle)] font-semibold text-[var(--text-main)]"
-              >
-                {socialLoading === "github" ? (
-                  <Spinner color="current" size="sm" />
-                ) : (
-                  <FaGithub className="h-4 w-4" aria-hidden="true" />
-                )}
-                Continue with GitHub
-              </Button>
-            ) : null}
+        <div className="mt-5 space-y-3">
+          <div className="relative flex items-center py-1">
+            <div className="flex-grow border-t border-[var(--border-subtle)]" />
+            <span className="mx-3 shrink-0 text-xs font-medium text-[var(--text-muted)] uppercase">
+              Or continue with
+            </span>
+            <div className="flex-grow border-t border-[var(--border-subtle)]" />
           </div>
-        ) : null}
+
+          <Button
+            fullWidth
+            isDisabled={isSubmitting || isGoogleLoading}
+            onPress={handleGoogleSignup}
+            className="h-10 gap-2 rounded-lg bg-[var(--accent-cta)] font-semibold text-white hover:bg-[var(--accent-cta-hover)]"
+          >
+            {isGoogleLoading ? (
+              <Spinner color="current" size="sm" />
+            ) : (
+              <FaGoogle className="h-4 w-4" aria-hidden="true" />
+            )}
+            {isGoogleLoading ? "Connecting to Google..." : "Continue with Google"}
+          </Button>
+        </div>
 
         <p className="mt-6 text-center text-sm text-[var(--text-muted)]">
           Already have an account?{" "}
